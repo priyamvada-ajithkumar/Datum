@@ -1,0 +1,17 @@
+# Datum — Streamlit native theme.
+# This themes the widgets Python/CSS can't fully reach (data table, slider,
+# selects). Values mirror the LIGHT palette in themes.py so nothing clashes.
+# To ship a dark-first build instead, set base="dark" and swap the three
+# *Color values for the dark tokens in themes.py.
+
+[theme]
+base = "light"
+primaryColor = "#5b5bd6"
+backgroundColor = "#eceef3"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#0f1729"
+font = "sans serif"
+
+[server]
+# Nice-to-have: larger upload cap for datasets
+maxUploadSize = 500

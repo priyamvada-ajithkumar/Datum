@@ -1,0 +1,14 @@
+streamlit==1.58.0
+pandas
+numpy
+plotly
+langchain
+langchain-core
+langchain-groq
+groq
+textblob
+streamlit-option-menu
+openpyxl
+xlsxwriter
+tabulate
+python-dotenv
