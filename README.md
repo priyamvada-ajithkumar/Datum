@@ -9,6 +9,9 @@ and an LLM (Llama 3.3 70B via [Groq](https://groq.com/)) wired up through LangCh
 
 ---
 
+![Datum landing page](docs/screenshot.png)
+
+---
 ## Features
 
 - **Overview** — instant profile of any dataset: row/column counts, a data-quality
@@ -23,15 +26,6 @@ and an LLM (Llama 3.3 70B via [Groq](https://groq.com/)) wired up through LangCh
   language questions about your data and get answers that reference real values.
 - **Insights** — LLM-generated observations and recommendations.
 - **Export** — download cleaned data and summary statistics as a multi-sheet Excel file.
-- **Light / dark themes** and a polished, custom-styled UI.
-
----
-
-## Demo
-
-![Datum landing page](docs/screenshot.png)
-
----
 
 ## Getting started
 
