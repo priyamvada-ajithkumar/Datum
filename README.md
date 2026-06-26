@@ -29,9 +29,7 @@ and an LLM (Llama 3.3 70B via [Groq](https://groq.com/)) wired up through LangCh
 
 ## Demo
 
-> _Add a screenshot or GIF here once you've run it locally, e.g.:_
->
-> `![Datum dashboard](docs/screenshot.png)`
+![Datum landing page](docs/screenshot.png)
 
 ---
 
