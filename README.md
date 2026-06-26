@@ -86,10 +86,13 @@ The app opens at `http://localhost:8501`. Upload a CSV or Excel file to begin.
 
 ## Architecture
 
-The core logic lives in the `datum/` package and is deliberately **framework-agnostic** —
-none of it imports Streamlit, so every function is unit-testable in isolation. `app.py`
-is a thin UI layer that composes those building blocks and owns all Streamlit concerns
-(caching, session state, rendering).
+The code is split in three layers. The **`datum/`** core is deliberately
+**framework-agnostic** — none of it imports Streamlit, so every function is
+unit-testable in isolation. The **`ui/`** layer turns that core into rendered
+pages (each a `render(ctx)` function receiving a `Context`, wrapped in
+`@st.fragment` so in-page interactions don't trigger a full rerun). **`app.py`**
+is a thin entrypoint owning orchestration: theme, the data-load + filter
+pipeline, navigation and dispatch.
 
 ```
 Upload (CSV/XLSX)
@@ -115,14 +118,20 @@ datum.llm.client       ── prompt templates + defensive Groq wrapper
 
 ```
 ai-data-insights/
-├── app.py                  # Streamlit UI layer: pages, charts, session state
+├── app.py                  # Thin entrypoint: theme, load+filter, nav, dispatch
 ├── themes.py               # Light/dark theme tokens + CSS generation
 ├── datum/                  # Framework-agnostic core (no Streamlit imports)
 │   ├── format.py           # Number formatting + sparkline SVGs
 │   ├── data/loader.py      # File parsing, datetime inference, Excel export
 │   ├── analysis/           # quality, columns, sentiment, signals
 │   └── llm/client.py       # Prompt templates + Groq client with error handling
-├── tests/                  # pytest suite over the core (43 tests)
+├── ui/                     # Streamlit layer (imports Streamlit)
+│   ├── context.py          # Context dataclass passed to every page
+│   ├── components.py       # styled charts, KPI tiles, insight rail, tables
+│   ├── landing.py          # Animated empty-state screen
+│   ├── styles.py           # Additive polish CSS (motion, focus, scrollbars)
+│   └── pages/              # One render(ctx) per section, each an @st.fragment
+├── tests/                  # pytest suite: core + app-boot smoke tests (45)
 ├── .github/workflows/ci.yml# Lint + format + tests on every push/PR
 ├── pyproject.toml          # Packaging, dependencies, ruff/pytest config
 └── .env.example            # Template for environment variables

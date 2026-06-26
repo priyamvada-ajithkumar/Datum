@@ -40,7 +40,14 @@ dev = [
 Repository = "https://github.com/priyamvada-ajithkumar/Datum"
 
 [tool.setuptools]
-packages = ["datum", "datum.data", "datum.analysis", "datum.llm"]
+packages = [
+    "datum",
+    "datum.data",
+    "datum.analysis",
+    "datum.llm",
+    "ui",
+    "ui.pages",
+]
 
 [tool.ruff]
 line-length = 110
