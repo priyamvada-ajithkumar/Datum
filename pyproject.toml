@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "datum"
+version = "0.1.0"
+description = "Turn any spreadsheet into an AI-explained dashboard."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Priyamvada Ajithkumar" }]
+keywords = ["streamlit", "data-visualization", "llm", "pandas", "analytics"]
+
+dependencies = [
+    "streamlit==1.58.0",
+    "pandas",
+    "numpy",
+    "plotly",
+    "langchain",
+    "langchain-core",
+    "langchain-groq",
+    "groq",
+    "textblob",
+    "streamlit-option-menu",
+    "openpyxl",
+    "xlsxwriter",
+    "tabulate",
+    "python-dotenv",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "pre-commit>=3",
+]
+
+[project.urls]
+Repository = "https://github.com/priyamvada-ajithkumar/Datum"
+
+[tool.setuptools]
+packages = ["datum", "datum.data", "datum.analysis", "datum.llm"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py39"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, bugbear, pyupgrade, comprehensions.
+select = ["E", "F", "I", "B", "UP", "C4"]
+ignore = [
+    "E501",  # line length handled by the formatter
+    "C408",  # dict(...) is the idiomatic, readable style in Plotly calls
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+    # pandas dateutil fallback is informational and expected for mixed date text.
+    "ignore:Could not infer format:UserWarning",
+]

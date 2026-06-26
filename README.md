@@ -1,5 +1,10 @@
 # Datum — AI Data Insights
 
+[![CI](https://github.com/priyamvada-ajithkumar/Datum/actions/workflows/ci.yml/badge.svg)](https://github.com/priyamvada-ajithkumar/Datum/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
+[![Code style: ruff](https://img.shields.io/badge/lint-ruff-261230.svg)](https://github.com/astral-sh/ruff)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 Turn any spreadsheet into a living, AI-explained dashboard. Drop in a CSV or Excel
 file and Datum profiles it, visualizes it, flags anomalies, and answers questions
 about it in plain English — all in the browser.
@@ -78,16 +83,48 @@ The app opens at `http://localhost:8501`. Upload a CSV or Excel file to begin.
 
 ---
 
-## Project structure
+## Architecture
+
+The core logic lives in the `datum/` package and is deliberately **framework-agnostic** —
+none of it imports Streamlit, so every function is unit-testable in isolation. `app.py`
+is a thin UI layer that composes those building blocks and owns all Streamlit concerns
+(caching, session state, rendering).
+
+```
+Upload (CSV/XLSX)
+      │
+      ▼
+datum.data.loader      ── parse + infer datetime columns        (cached in the UI layer)
+      │
+      ▼
+datum.analysis         ── quality score, outliers, column
+  ├─ quality              heuristics, sentiment, insight signals
+  ├─ columns
+  ├─ sentiment
+  └─ signals
+      │
+      ▼
+app.py (Streamlit)     ── charts (Plotly), KPIs, tables, themes
+      │
+      ▼
+datum.llm.client       ── prompt templates + defensive Groq wrapper
+```
+
+### Project structure
 
 ```
 ai-data-insights/
-├── app.py            # Main Streamlit application & all dashboard pages
-├── themes.py         # Light/dark theme tokens + CSS generation
-├── config.toml       # Streamlit native theme config
-├── requirements.txt  # Python dependencies
-├── .env.example      # Template for environment variables
-└── .gitignore
+├── app.py                  # Streamlit UI layer: pages, charts, session state
+├── themes.py               # Light/dark theme tokens + CSS generation
+├── datum/                  # Framework-agnostic core (no Streamlit imports)
+│   ├── format.py           # Number formatting + sparkline SVGs
+│   ├── data/loader.py      # File parsing, datetime inference, Excel export
+│   ├── analysis/           # quality, columns, sentiment, signals
+│   └── llm/client.py       # Prompt templates + Groq client with error handling
+├── tests/                  # pytest suite over the core (43 tests)
+├── .github/workflows/ci.yml# Lint + format + tests on every push/PR
+├── pyproject.toml          # Packaging, dependencies, ruff/pytest config
+└── .env.example            # Template for environment variables
 ```
 
 ---
@@ -101,6 +138,28 @@ ai-data-insights/
 | Data        | pandas, NumPy, openpyxl / xlsxwriter              |
 | LLM         | LangChain + Groq (Llama 3.3 70B)                  |
 | NLP         | TextBlob (sentiment)                              |
+| Tooling     | pytest, ruff, pre-commit, GitHub Actions          |
+
+---
+
+## Development
+
+Install with the dev extras, then run the linters and tests:
+
+```bash
+pip install -e ".[dev]"
+python -m textblob.download_corpora   # one-time, for sentiment
+
+ruff check .          # lint
+ruff format --check . # formatting
+pytest                # run the test suite
+```
+
+Optionally enable the git hooks so checks run before each commit:
+
+```bash
+pre-commit install
+```
 
 ---
 

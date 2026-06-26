@@ -1,6 +1,26 @@
+# Secrets
 .env
+
+# Python
 __pycache__/
 *.pyc
 *.pyo
+*.egg-info/
+build/
+dist/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# OS
 .DS_Store
+
+# Data (don't commit user datasets)
 *.csv
