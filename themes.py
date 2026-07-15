@@ -226,9 +226,12 @@ html, body, .stApp, p, span, div, label, input, button, textarea, li, td, th { f
 .hero-tag { font-size: 1.2rem; font-weight: 650; color: var(--text); margin-top: .5rem; letter-spacing: -.01em; }
 .hero-sub { font-size: .92rem; color: var(--muted); margin: .55rem auto 0; max-width: 460px; line-height: 1.55; }
 
-.stButton > button { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); border-radius: 9px; padding: .5rem .9rem; font-size: .82rem; font-weight: 500; transition: all .15s ease; }
-.stButton > button:hover { background: var(--surface3); border-color: var(--accent); color: var(--text); transform: translateY(-1px); }
-.stDownloadButton > button { background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: 9px; font-weight: 600; font-size: .82rem; }
+.stButton > button, .stButton > button * { background: var(--surface2) !important; color: var(--text2) !important; border-color: var(--border) !important; }
+.stButton > button { border: 1px solid var(--border) !important; border-radius: 9px; padding: .5rem .9rem; font-size: .82rem; font-weight: 500; transition: all .15s ease; }
+.stButton > button:hover, .stButton > button:hover * { background: var(--surface3) !important; border-color: var(--accent) !important; color: var(--text) !important; }
+.stButton > button:hover { transform: translateY(-1px); }
+.stDownloadButton > button, .stDownloadButton > button * { background: var(--accent) !important; color: #fff !important; border-color: var(--accent) !important; }
+.stDownloadButton > button { border: 1px solid var(--accent) !important; border-radius: 9px; font-weight: 600; font-size: .82rem; }
 .stDownloadButton > button:hover { filter: brightness(1.07); }
 [data-baseweb="tab-list"] { gap: .25rem; border-bottom: 1px solid var(--border); }
 [data-baseweb="tab"] { padding: .55rem .85rem; background: transparent; color: var(--muted); font-size: .84rem; font-weight: 500; border-radius: 8px 8px 0 0; }
@@ -241,10 +244,25 @@ html, body, .stApp, p, span, div, label, input, button, textarea, li, td, th { f
 .stTextInput input:focus { border-color: var(--accent) !important; box-shadow: 0 0 0 3px var(--accent-soft) !important; }
 [data-baseweb="select"] > div, [data-baseweb="input"] { background: var(--surface2) !important; border: 1px solid var(--border) !important; border-radius: 9px !important; }
 [data-baseweb="select"] > div:hover { border-color: var(--accent) !important; }
-[data-baseweb="popover"] [role="option"]:hover { background: var(--surface3) !important; }
-[data-baseweb="tag"] { background: var(--accent-soft) !important; color: var(--accent) !important; border-radius: 6px !important; }
-[data-testid="stFileUploaderDropzone"] { background: var(--surface2); border: 1px dashed var(--border-strong); border-radius: 12px; }
-[data-testid="stFileUploaderDropzone"]:hover { border-color: var(--accent); }
+/* Force readable value + placeholder text (baseweb's default is unreadable on the light surface). */
+[data-baseweb="select"] > div, [data-baseweb="select"] > div * { color: var(--text) !important; }
+[data-baseweb="select"] input { color: var(--text) !important; }
+/* Dropdown menu list. */
+[data-baseweb="popover"] ul, [data-baseweb="popover"] [data-baseweb="menu"] { background: var(--surface) !important; border: 1px solid var(--border) !important; }
+[data-baseweb="popover"] [role="option"] { color: var(--text2) !important; background: transparent !important; }
+[data-baseweb="popover"] [role="option"]:hover { background: var(--surface3) !important; color: var(--text) !important; }
+/* Keep multiselect tags tinted (higher specificity so it beats the rule above). */
+[data-baseweb="select"] [data-baseweb="tag"], [data-baseweb="select"] [data-baseweb="tag"] * { background: var(--accent-soft) !important; color: var(--accent) !important; border-radius: 6px !important; }
+/* Widget labels (the filter names above each dropdown) must stay readable in both themes. */
+[data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] *, label[data-baseweb="form-control-label"],
+.stSelectbox label, .stMultiSelect label, .stDateInput label, .stSlider label, .stTextInput label,
+.stNumberInput label, .stRadio label, .stCheckbox label { color: var(--text2) !important; }
+[data-testid="stFileUploaderDropzone"] { background: var(--surface2) !important; border: 1px dashed var(--border-strong) !important; border-radius: 12px; }
+[data-testid="stFileUploaderDropzone"]:hover { border-color: var(--accent) !important; }
+/* File uploader internals: the dropzone text and the Browse button. */
+[data-testid="stFileUploaderDropzone"] *, [data-testid="stFileUploaderDropzoneInstructions"], [data-testid="stFileUploaderDropzoneInstructions"] * { color: var(--text2) !important; }
+[data-testid="stFileUploaderDropzone"] button { background: var(--surface3) !important; color: var(--text) !important; border: 1px solid var(--border) !important; }
+[data-testid="stFileUploader"] small, [data-testid="stFileUploaderDropzoneInstructions"] small { color: var(--muted) !important; }
 [data-testid="stSlider"] [data-baseweb="slider"] div[role="slider"] { background: var(--accent) !important; border-color: var(--accent) !important; box-shadow: 0 0 0 3px var(--accent-soft) !important; }
 [data-testid="stThumbValue"] { color: var(--accent); }
 [data-testid="stTickBar"] { display: none; }

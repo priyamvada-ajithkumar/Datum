@@ -7,16 +7,16 @@ function always returns exactly three signals, padding with an all-clear note.
 
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 
 from datum.analysis.columns import pick_category
+from datum.analysis.correlation import ranked_correlations
 from datum.analysis.quality import detect_outliers
 
 Signal = tuple[str, str, str]
 
 # Correlation strength above which a relationship is flagged "high" severity.
-STRONG_CORRELATION = 0.8
+STRONG_CORRELATION = 0.7
 # Outlier share (percent) above which the anomaly signal is "high" severity.
 HIGH_OUTLIER_PCT = 8.0
 
@@ -31,22 +31,19 @@ def derive_signals(
     """Return up to three ranked insight signals for the dataset."""
     signals: list[Signal] = []
 
-    # 1. Strongest numeric relationship.
-    if len(numeric) >= 2:
-        corr = df[numeric].corr()
-        magnitude = corr.abs().values.copy()
-        np.fill_diagonal(magnitude, 0)
-        if magnitude.size and magnitude.max() > 0:
-            i, j = np.unravel_index(np.argmax(magnitude), magnitude.shape)
-            r = corr.iloc[i, j]
-            signals.append(
-                (
-                    "hi" if abs(r) >= STRONG_CORRELATION else "md",
-                    f"<b>{_title(numeric[i])} drives {_title(numeric[j])}</b> — "
-                    f"correlation <code>r={r:.2f}</code>. Strongest numeric relationship in the set.",
-                    "correlation · auto",
-                )
+    # 1. Strongest numeric relationship (identifier columns excluded).
+    top = ranked_correlations(df, numeric, k=1, min_abs=0.0)
+    if top:
+        c = top[0]
+        nonlinear = " (non-linear)" if c.nonlinear else ""
+        signals.append(
+            (
+                "hi" if abs(c.pearson) >= STRONG_CORRELATION else "md",
+                f"<b>{_title(c.a)} drives {_title(c.b)}</b> — "
+                f"correlation <code>r={c.pearson:.2f}</code>{nonlinear}. Strongest numeric relationship in the set.",
+                "correlation · auto",
             )
+        )
 
     # 2. Worst outlier column.
     worst, worst_pct = None, 0.0

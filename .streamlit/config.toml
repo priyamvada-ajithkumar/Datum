@@ -1,0 +1,13 @@
+# Streamlit reads config from THIS path (.streamlit/), not the project root.
+# Pinning the native theme stops Streamlit's widgets from following the OS
+# light/dark preference; the in-app toggle then drives the look via injected CSS.
+[theme]
+base = "dark"
+primaryColor = "#818cf8"
+backgroundColor = "#0b0d14"
+secondaryBackgroundColor = "#171a28"
+textColor = "#f2f4fa"
+font = "sans serif"
+
+[server]
+maxUploadSize = 500

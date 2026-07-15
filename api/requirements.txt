@@ -1,0 +1,22 @@
+# Dependencies for the Vercel serverless function.
+#
+# THIS FILE MUST EXIST AND SIT NEXT TO index.py. @vercel/python looks for a
+# requirements.txt beside the entrypoint first; if it is missing it falls back
+# to the repo-root pyproject.toml -- the Streamlit app -- and resolves
+# streamlit/altair/pyarrow/pillow into the function, blowing the 250 MB limit.
+#
+# Keep this minimal: only what backend/ and datum/ actually import.
+# Deliberately absent: uvicorn (Vercel provides the ASGI server), streamlit and
+# plotly (UI-only), langchain (only langchain-core + langchain-groq are used),
+# xlsxwriter (only datum.data.loader.to_excel, which the API never calls).
+fastapi>=0.110
+python-multipart>=0.0.9
+python-dotenv
+redis
+pandas
+numpy
+langchain-core
+langchain-groq
+textblob
+openpyxl
+tabulate

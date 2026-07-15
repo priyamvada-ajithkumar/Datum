@@ -5,6 +5,8 @@ from __future__ import annotations
 import streamlit as st
 import streamlit.components.v1 as components
 
+from ui.components import theme_toggle
+
 # Animated marketing template; bracketed tokens are replaced with theme colors.
 LANDING_TPL = """
 <style>
@@ -105,6 +107,11 @@ _PALETTE_KEYS = {
 
 def render(theme: dict) -> None:
     """Draw the hero, the upload control and the animated explainer."""
+    # Compact theme toggle, top-right, always available on the landing screen.
+    _, toggle = st.columns([14, 1])
+    with toggle:
+        theme_toggle("theme_landing")
+
     _, mid, _ = st.columns([1, 1.5, 1])
     with mid:
         st.markdown(
@@ -123,4 +130,4 @@ def render(theme: dict) -> None:
     landing = LANDING_TPL
     for token, key in _PALETTE_KEYS.items():
         landing = landing.replace("[" + token + "]", theme[key])
-    components.html(landing, height=900, scrolling=True)
+    components.html(landing, height=880, scrolling=False)

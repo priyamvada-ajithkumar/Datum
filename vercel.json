@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "//": "framework:null is REQUIRED. Vercel otherwise auto-detects FastAPI from the root project, ignores outputDirectory (it looks for public/ instead, so the React app never ships) and serves the API at /index instead of /api/index.",
+  "framework": null,
+  "buildCommand": "npm --prefix frontend install && npm --prefix frontend run build",
+  "outputDirectory": "frontend/dist",
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "{backend,datum}/**",
+      "excludeFiles": "{{.venv,venv,node_modules,.vercel_python_packages,build,dist,.pytest_cache,.ruff_cache,.mypy_cache,.git,.github,docs,tests,ui,frontend,datum.egg-info,__pycache__}/**,.env,.env.*,app.py,themes.py,config.toml}",
+      "memory": 1024,
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

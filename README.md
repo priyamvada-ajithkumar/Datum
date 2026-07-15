@@ -76,11 +76,70 @@ GROQ_API_KEY=your-groq-api-key-here
 
 ### 4. Run
 
+Datum ships with **two frontends over the same `datum` core**:
+
+#### Option A — React + FastAPI (recommended)
+
+A FastAPI backend exposes the analysis as a JSON API; a React (Vite + Tailwind)
+single-page app renders it with a true light/dark theme and instant navigation.
+
 ```bash
+# 1. backend — from the repo root
+pip install -e ".[backend]"
+uvicorn backend.main:app --reload --port 8000
+
+# 2. frontend — in a second terminal
+cd frontend
+npm install
+npm run dev
+```
+
+Open **http://localhost:5173**. The Vite dev server proxies `/api` to the
+backend on port 8000.
+
+#### Option B — Streamlit (single command)
+
+```bash
+pip install -e ".[app]"
 streamlit run app.py
 ```
 
-The app opens at `http://localhost:8501`. Upload a CSV or Excel file to begin.
+Opens at `http://localhost:8501`.
+
+### Deploying to Vercel
+
+The React app is built as static output and `api/index.py` runs the FastAPI app
+as a serverless function; `vercel.json` wires them together.
+
+```bash
+vercel link      # create/link the project
+vercel deploy    # or just push to the connected Git branch
+```
+
+Set these in **Project → Settings → Environment Variables**:
+
+| Variable | Purpose |
+| --- | --- |
+| `GROQ_API_KEY` | AI answers and summaries. Without it `/api/.../ask` returns 503. |
+| `REDIS_URL` | Shared dataset store. Added automatically by the Upstash Redis integration (Storage → Upstash). |
+
+`REDIS_URL` is not optional in production. Serverless instances don't share
+memory, so without it an upload lands in one instance and the next request hits
+another and 404s. Locally you can leave it unset — the store falls back to an
+in-memory dict.
+
+Two constraints worth knowing before changing dependencies:
+
+- **Base dependencies in `pyproject.toml` are what ship to the function**, and
+  the bundle limit is 250 MB unzipped. UI-only packages belong in the `app`
+  extra — putting `streamlit` back in base pulls in altair/pyarrow/pillow and
+  breaks the deploy.
+- **`framework: null` in `vercel.json` is load-bearing.** Without it Vercel
+  auto-detects FastAPI, ignores `outputDirectory` (so the React app never ships)
+  and serves the API at `/index` instead of `/api/index`.
+
+Both read `GROQ_API_KEY` from `.env` for the AI features and upload a CSV/Excel
+file to begin.
 
 ---
 
@@ -95,24 +154,28 @@ is a thin entrypoint owning orchestration: theme, the data-load + filter
 pipeline, navigation and dispatch.
 
 ```
-Upload (CSV/XLSX)
-      │
-      ▼
-datum.data.loader      ── parse + infer datetime columns        (cached in the UI layer)
-      │
-      ▼
-datum.analysis         ── quality score, outliers, column
-  ├─ quality              heuristics, sentiment, insight signals
-  ├─ columns
-  ├─ sentiment
-  └─ signals
-      │
-      ▼
-app.py (Streamlit)     ── charts (Plotly), KPIs, tables, themes
-      │
-      ▼
-datum.llm.client       ── prompt templates + defensive Groq wrapper
+                         Upload (CSV/XLSX)
+                               │
+                               ▼
+              datum/  ── framework-agnostic core
+                ├─ data.loader      parse + infer datetime columns
+                ├─ analysis         quality, columns, sentiment,
+                │                   signals, correlation, groups
+                └─ llm.client       prompt templates + Groq wrapper
+                         │                        │
+            ┌────────────┘                        └────────────┐
+            ▼                                                   ▼
+   backend/ (FastAPI)                              app.py + ui/ (Streamlit)
+   JSON API over the core                          server-rendered dashboard
+            │
+            ▼
+   frontend/ (React + Vite + Tailwind)
+   SPA with a true light/dark theme
 ```
+
+Two frontends, one core: the **same `datum` package** powers both the React +
+FastAPI app and the Streamlit app. The 51-test suite covers the core, so both
+inherit the same verified analysis.
 
 ### Project structure
 
@@ -120,18 +183,21 @@ datum.llm.client       ── prompt templates + defensive Groq wrapper
 ai-data-insights/
 ├── app.py                  # Thin entrypoint: theme, load+filter, nav, dispatch
 ├── themes.py               # Light/dark theme tokens + CSS generation
-├── datum/                  # Framework-agnostic core (no Streamlit imports)
+├── datum/                  # Framework-agnostic core (no UI imports)
 │   ├── format.py           # Number formatting + sparkline SVGs
 │   ├── data/loader.py      # File parsing, datetime inference, Excel export
-│   ├── analysis/           # quality, columns, sentiment, signals
+│   ├── analysis/           # quality, columns, sentiment, signals, correlation, groups
 │   └── llm/client.py       # Prompt templates + Groq client with error handling
-├── ui/                     # Streamlit layer (imports Streamlit)
-│   ├── context.py          # Context dataclass passed to every page
+├── backend/                # FastAPI service over the core (JSON API)
+│   ├── main.py             # Routes: upload, overview, compare, ask
+│   ├── analytics.py        # DataFrame → JSON-safe payloads
+│   └── store.py            # In-memory dataset store
+├── frontend/               # React + Vite + Tailwind SPA
+│   └── src/                # theme, api client, Upload + Dashboard, charts
+├── ui/                     # Streamlit layer (alternative frontend)
 │   ├── components.py       # styled charts, KPI tiles, insight rail, tables
-│   ├── landing.py          # Animated empty-state screen
-│   ├── styles.py           # Additive polish CSS (motion, focus, scrollbars)
 │   └── pages/              # One render(ctx) per section, each an @st.fragment
-├── tests/                  # pytest suite: core + app-boot smoke tests (45)
+├── tests/                  # pytest suite: core + app-boot smoke tests
 ├── .github/workflows/ci.yml# Lint + format + tests on every push/PR
 ├── pyproject.toml          # Packaging, dependencies, ruff/pytest config
 └── .env.example            # Template for environment variables
@@ -157,7 +223,7 @@ ai-data-insights/
 Install with the dev extras, then run the linters and tests:
 
 ```bash
-pip install -e ".[dev]"
+pip install -e ".[dev,app,backend]"
 python -m textblob.download_corpora   # one-time, for sentiment
 
 ruff check .          # lint

@@ -119,6 +119,62 @@ def signal_rail(signals, subtitle=""):
     )
 
 
+def theme_toggle(key):
+    """Render a compact icon button that flips between light and dark themes."""
+    is_dark = st.session_state.get("theme", "dark") == "dark"
+    icon = "☀" if is_dark else "🌙"
+    if st.button(icon, key=key, help="Switch light / dark theme", use_container_width=True):
+        st.session_state.theme = "light" if is_dark else "dark"
+        st.rerun()
+
+
+def explain_button(ctx, key, prompt):
+    """Render an 'Explain' button that asks the LLM for a one-line takeaway.
+
+    No-op when AI is unavailable, so pages can drop it in unconditionally.
+    """
+    if not getattr(ctx, "llm_available", False):
+        return
+    if st.button("✦ Explain", key=key):
+        with st.spinner("Datum is thinking…"):
+            answer = ctx.ask(prompt)
+        if answer:
+            st.markdown(
+                f'<div class="ai-card" style="margin-top:.4rem">{answer}</div>', unsafe_allow_html=True
+            )
+
+
+def correlation_rail(pairs, theme):
+    """Render ranked correlation pairs as a compact list (HTML).
+
+    ``pairs`` is a list of ``datum.analysis.correlation.Correlation``. Positive
+    links are tinted with the 'ok' color, negative with 'bad', negligible muted.
+    """
+    t = theme
+    if not pairs:
+        return (
+            '<div class="corr-empty" style="color:{m};font-size:.82rem;padding:.6rem .2rem;line-height:1.5">'
+            "No strong correlations — the numeric columns move largely independently.</div>"
+        ).format(m=t["text_muted"])
+
+    rows = ""
+    for c in pairs:
+        sign = "+" if c.pearson >= 0 else "−"
+        col = t["ok"] if c.pearson >= 0.2 else (t["bad"] if c.pearson <= -0.2 else t["text_muted"])
+        tag = c.strength + (" · non-linear" if c.nonlinear else "")
+        rows += (
+            f'<div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;'
+            f'padding:.42rem 0;border-bottom:1px solid {t["border"]}">'
+            f'<span style="font-size:.82rem;color:{t["text_secondary"]}">'
+            f'{c.a.replace("_", " ")} <span style="color:{t["text_faint"]}">↔</span> {c.b.replace("_", " ")}</span>'
+            f'<span style="display:flex;align-items:center;gap:.5rem">'
+            f'<span style="font-family:monospace;font-size:.8rem;color:{col};font-weight:600">{sign}{abs(c.pearson):.2f}</span>'
+            f'<span style="font-size:.66rem;text-transform:uppercase;letter-spacing:.04em;color:{t["text_muted"]}">{tag}</span>'
+            f"</span></div>"
+        )
+    return f'<div class="corr-list">{rows}</div>'
+
+
 def recent_table(df, nc, cc, dc, theme):
     """Render the 'Recent records' table, choosing the most relevant columns."""
     t = theme

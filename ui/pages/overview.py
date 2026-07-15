@@ -6,10 +6,22 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from datum.analysis.columns import find_text_col, is_id_like, pick_category, pick_headlines
+from datum.analysis.columns import find_text_col, pick_category, pick_headlines
+from datum.analysis.correlation import ranked_correlations
 from datum.analysis.signals import derive_signals
-from ui.components import derive_kpis, get_sentiment, recent_table, signal_rail, styled_chart
+from ui.components import (
+    correlation_rail,
+    derive_kpis,
+    explain_button,
+    get_sentiment,
+    recent_table,
+    signal_rail,
+    styled_chart,
+)
 from ui.context import Context
+
+# Shared height so the three bottom cards line up visually.
+CHART_H = 360
 
 
 @st.fragment
@@ -114,7 +126,15 @@ def render(ctx: Context) -> None:
                 )
                 g = df.groupby(catcol)[vcol].sum().sort_values(ascending=False).head(6).reset_index()
                 fig = px.bar(g, x=catcol, y=vcol, template=T["plotly_theme"], color_discrete_sequence=C)
-                st.plotly_chart(styled(fig), use_container_width=True)
+                fig = styled(fig)
+                fig.update_layout(height=CHART_H)
+                st.plotly_chart(fig, use_container_width=True)
+                explain_button(
+                    ctx,
+                    "explain_bar",
+                    f"In one short sentence, explain this {vcol} by {catcol} breakdown: "
+                    f"{g.set_index(catcol)[vcol].to_dict()}",
+                )
             else:
                 st.caption("Need a category + numeric column.")
     with c2:
@@ -135,12 +155,16 @@ def render(ctx: Context) -> None:
                     textfont=dict(color=T["text_primary"], size=10),
                     marker=dict(line=dict(color=T["surface"], width=2)),
                 )
-                st.plotly_chart(styled(fig), use_container_width=True)
-            elif cc:
+                fig = styled(fig)
+                fig.update_layout(height=CHART_H)
+                st.plotly_chart(fig, use_container_width=True)
+            elif pick_category(df, cc):
+                catc = pick_category(df, cc)
                 st.markdown(
-                    f'<span class="card-t">{cc[0].title()} composition</span>', unsafe_allow_html=True
+                    f'<span class="card-t">{catc.replace("_", " ").title()} composition</span>',
+                    unsafe_allow_html=True,
                 )
-                vc = df[cc[0]].value_counts().head(6)
+                vc = df[catc].value_counts().head(6)
                 fig = px.pie(
                     values=vc.values,
                     names=vc.index,
@@ -149,32 +173,25 @@ def render(ctx: Context) -> None:
                     template=T["plotly_theme"],
                 )
                 fig.update_traces(marker=dict(line=dict(color=T["surface"], width=2)))
-                st.plotly_chart(styled(fig), use_container_width=True)
+                fig = styled(fig)
+                fig.update_layout(height=CHART_H)
+                st.plotly_chart(fig, use_container_width=True)
             else:
                 st.caption("No category or text column.")
     with c3:
         with st.container(border=True):
-            corr_cols = [c for c in nc if not is_id_like(df, c)][:6]
-            if len(corr_cols) >= 2:
-                st.markdown('<span class="card-t">Correlation</span>', unsafe_allow_html=True)
-                cm = df[corr_cols].corr().round(2)
-                fig = px.imshow(
-                    cm,
-                    text_auto=".2f",
-                    aspect="auto",
-                    zmin=-1,
-                    zmax=1,
-                    color_continuous_scale=[[0.0, T["bad"]], [0.5, T["surface3"]], [1.0, T["accent"]]],
-                    template=T["plotly_theme"],
-                )
-                fig.update_traces(textfont=dict(size=9, color=T["text_secondary"]))
-                fig.update_layout(
-                    height=300,
-                    coloraxis_colorbar=dict(thickness=8, len=0.85, tickfont=dict(size=9), title=""),
-                )
-                fig.update_xaxes(showgrid=False, side="bottom")
-                fig.update_yaxes(showgrid=False)
-                st.plotly_chart(styled(fig), use_container_width=True)
+            corr_candidates = [c for c in nc if "id" not in c.lower()]
+            if len(corr_candidates) >= 2:
+                st.markdown('<span class="card-t">Top correlations</span>', unsafe_allow_html=True)
+                pairs = ranked_correlations(df, nc, k=5, min_abs=0.0)
+                st.markdown(correlation_rail(pairs, T), unsafe_allow_html=True)
+                if pairs:
+                    explain_button(
+                        ctx,
+                        "explain_corr",
+                        "In one short sentence, summarise what these correlations imply: "
+                        f"{[(p.a, p.b, p.pearson) for p in pairs]}",
+                    )
             else:
                 st.caption("Need 2+ numeric columns.")
 

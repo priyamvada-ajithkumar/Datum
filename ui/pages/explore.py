@@ -42,5 +42,37 @@ def render(ctx: Context) -> None:
                         df, x=xc, y=yc, template=T["plotly_theme"], color_discrete_sequence=C, opacity=0.75
                     )
                     st.plotly_chart(styled(fig), use_container_width=True)
+        if len(nc) >= 3:
+            st.markdown('<div class="sec">Relationships</div>', unsafe_allow_html=True)
+            with st.container(border=True):
+                dims = nc[:4]
+                fig = px.scatter_matrix(
+                    df, dimensions=dims, template=T["plotly_theme"], color_discrete_sequence=C
+                )
+                fig.update_traces(
+                    diagonal_visible=False, showupperhalf=False, marker=dict(size=3, opacity=0.6)
+                )
+                fig = styled(fig)
+                fig.update_layout(height=460)
+                st.plotly_chart(fig, use_container_width=True)
+
         st.markdown('<div class="sec">Statistics</div>', unsafe_allow_html=True)
         st.dataframe(df[nc].describe().round(3), use_container_width=True)
+
+    if df.isnull().any().any():
+        st.markdown('<div class="sec">Missing-data map</div>', unsafe_allow_html=True)
+        with st.container(border=True):
+            miss = df.isnull().astype(int)
+            fig = px.imshow(
+                miss.T,
+                aspect="auto",
+                color_continuous_scale=[[0.0, T["surface2"]], [1.0, T["warn"]]],
+                template=T["plotly_theme"],
+            )
+            fig.update_traces(showscale=False)
+            fig = styled(fig)
+            fig.update_layout(
+                height=max(180, 22 * df.shape[1]), coloraxis_showscale=False, margin=dict(l=120)
+            )
+            fig.update_xaxes(showticklabels=False, title="rows")
+            st.plotly_chart(fig, use_container_width=True)

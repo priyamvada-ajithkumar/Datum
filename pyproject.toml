@@ -7,33 +7,52 @@ name = "datum"
 version = "0.1.0"
 description = "Turn any spreadsheet into an AI-explained dashboard."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Priyamvada Ajithkumar" }]
 keywords = ["streamlit", "data-visualization", "llm", "pandas", "analytics"]
 
+# Base = the `datum` core + the `backend` API, and nothing else.
+#
+# This set is what Vercel installs into the serverless function: @vercel/python
+# resolves this file with uv, so anything listed here ships to the lambda and
+# counts against the 250 MB unzipped limit. Streamlit alone pulls altair,
+# pyarrow and pillow (~350 MB), which is what broke the deploy -- so the UI-only
+# packages live in the `app` extra below and must never move back up here.
+# Rule of thumb: if `datum/` or `backend/` doesn't import it, it isn't base.
 dependencies = [
-    "streamlit==1.58.0",
     "pandas",
     "numpy",
-    "plotly",
-    "langchain",
     "langchain-core",
     "langchain-groq",
-    "groq",
     "textblob",
-    "streamlit-option-menu",
-    "openpyxl",
-    "xlsxwriter",
-    "tabulate",
+    "openpyxl",   # pandas.read_excel for .xlsx uploads
+    "tabulate",   # DataFrame.to_markdown in datum.analysis.quality.data_summary
     "python-dotenv",
+    "fastapi>=0.110",
+    "python-multipart>=0.0.9",
+    "redis",      # backend.store: shared dataset store across serverless instances
 ]
 
 [project.optional-dependencies]
+# The local Streamlit UI (app.py, ui/). Not used by the API and not deployed.
+app = [
+    "streamlit==1.58.0",
+    "plotly",
+    "streamlit-option-menu",
+    "xlsxwriter",  # datum.data.loader.to_excel
+]
+# Running the API locally. Vercel supplies its own ASGI server, so uvicorn is
+# intentionally not a base dependency.
+backend = [
+    "uvicorn[standard]>=0.29",
+]
 dev = [
     "pytest>=8",
     "ruff>=0.6",
     "pre-commit>=3",
+    "fakeredis",  # exercises backend.store's Redis path without a live server
+    "httpx",      # fastapi.testclient
 ]
 
 [project.urls]
@@ -47,6 +66,7 @@ packages = [
     "datum.llm",
     "ui",
     "ui.pages",
+    "backend",
 ]
 
 [tool.ruff]

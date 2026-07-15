@@ -1,0 +1,36 @@
+# Keep the deployment upload small and platform-clean.
+# The Streamlit UI is a separate local app and is not part of the Vercel build.
+
+# Never upload local secrets. Vercel injects env vars from project settings, so
+# .env is never needed in a deployment.
+.env
+.env.*
+
+# CRITICAL: the Python builder falls back to the repo-root pyproject.toml if it
+# can't use api/requirements.txt, which drags the whole Streamlit app (pillow,
+# pyarrow, altair, ...) into the function and blows the 250 MB limit.
+# These patterns are ANCHORED with a leading slash on purpose: an unanchored
+# `requirements.txt` matches at ANY depth and would exclude api/requirements.txt
+# -- causing the very fallback it is meant to prevent.
+/pyproject.toml
+/requirements.txt
+
+.venv/
+venv/
+__pycache__/
+*.pyc
+.vercel_python_packages/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+node_modules/
+frontend/node_modules/
+tests/
+docs/
+.github/
+app.py
+themes.py
+ui/
+config.toml
+.streamlit/
