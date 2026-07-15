@@ -1,6 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "//": "framework:null is REQUIRED. Vercel otherwise auto-detects FastAPI from the root project, ignores outputDirectory (it looks for public/ instead, so the React app never ships) and serves the API at /index instead of /api/index.",
   "framework": null,
   "buildCommand": "npm --prefix frontend install && npm --prefix frontend run build",
   "outputDirectory": "frontend/dist",
