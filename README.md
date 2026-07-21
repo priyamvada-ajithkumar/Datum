@@ -72,8 +72,6 @@ Then edit `.env`:
 GROQ_API_KEY=your-groq-api-key-here
 ```
 
-> `.env` is git-ignored, so your key is never committed.
-
 ### 4. Run
 
 Datum ships with **two frontends over the same `datum` core**:
